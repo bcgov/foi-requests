@@ -288,9 +288,9 @@ jobs:
     steps:
       # Install OC CLI
       - name: Install OC CLI
-        uses: redhat-actions/oc-installer@35b60c3f9757ae4301521556e1b75ff6f59f8d7c
+        uses: redhat-actions/openshift-tools-installer@bf1d8fd8fa963cff1d33688473e51f948748991e # v3.3
         with:
-          oc_version: '4.6'
+          oc: '4.18'
 
       # Login and verify every service from the deployment matrix.
       - name: Login to OpenShift
@@ -307,7 +307,10 @@ jobs:
           DEPLOYMENT="deployment/${{ matrix.name }}"
           EXPECTED_TAG="${{ env.IMAGE_TAG }}"
       
-          oc project "${NAMESPACE}"
+          if ! oc auth can-i get deployments.apps -n "${NAMESPACE}" --quiet; then
+            echo "::error::Service account cannot read deployments in ${NAMESPACE}."
+            exit 1
+          fi
       
           echo "========================================"
           echo "Verifying ${DEPLOYMENT}"
@@ -318,7 +321,7 @@ jobs:
           echo "Waiting for ${DEPLOYMENT} to use image tag ${EXPECTED_TAG}..."
       
           for i in {1..60}; do
-            DEPLOYED_IMAGE=$(oc get "${DEPLOYMENT}" \
+            DEPLOYED_IMAGE=$(oc get "${DEPLOYMENT}" -n "${NAMESPACE}" \
               -o jsonpath='{.spec.template.spec.containers[0].image}' 2>/dev/null || true)
       
             echo "Attempt ${i}/60 - Current image: ${DEPLOYED_IMAGE}"
@@ -338,7 +341,18 @@ jobs:
           done
       
           echo "========================================"
-          echo "Image verification successful"
+          echo "Waiting for deployment rollout..."
+          oc rollout status "${DEPLOYMENT}" -n "${NAMESPACE}" --timeout=300s
+
+          DEPLOYED_IMAGE=$(oc get "${DEPLOYMENT}" -n "${NAMESPACE}" \
+            -o jsonpath='{.spec.template.spec.containers[0].image}')
+
+          if [[ "${DEPLOYED_IMAGE}" != *":${EXPECTED_TAG}" ]]; then
+            echo "::error::Deployment image changed during rollout verification."
+            exit 1
+          fi
+
+          echo "Image and rollout verification successful"
           echo "Running image: ${DEPLOYED_IMAGE}"
           echo "Expected tag: ${EXPECTED_TAG}"
           echo "========================================"
