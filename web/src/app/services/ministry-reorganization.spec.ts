@@ -59,11 +59,11 @@ describe('2026 ministry reorganization reference data', () => {
     ['ECS', 'HSG', 'JED'].forEach((code) => expect(ministryByCode(code)).toBeUndefined());
   });
 
-  it('does not offer the five discontinued ministries', () => {
-    ['EMC', 'MCM', 'LBR', 'TACS', 'INF'].forEach((code) => {
+  it('does not offer discontinued ministries or public bodies', () => {
+    ['EMC', 'MCM', 'LBR', 'TACS', 'INF', 'DAS'].forEach((code) => {
       expect(ministryByCode(code)).toBeUndefined();
     });
-    expect(ministries.length).toBe(23);
+    expect(ministries.length).toBe(22);
   });
 
   it('keeps the Environmental Assessment Office associated with Environment', () => {
