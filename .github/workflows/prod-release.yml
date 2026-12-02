@@ -89,9 +89,9 @@ jobs:
 
      # Install OC CLI
       - name: Install OC CLI
-        uses: redhat-actions/oc-installer@35b60c3f9757ae4301521556e1b75ff6f59f8d7c
+        uses: redhat-actions/openshift-tools-installer@bf1d8fd8fa963cff1d33688473e51f948748991e # v3.3
         with:
-          oc_version: '4.6'
+          oc: '4.18'
 
       # Login and verify every service from the deployment matrix.
       - name: Login to OpenShift
