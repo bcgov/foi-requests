@@ -42,5 +42,13 @@
     "nodemon": "^3.1.4",
     "nyc": "^17.0.0",
     "sinon": "^18.0.1"
+  },
+  "overrides": {
+    "restify@11": {
+      "find-my-way": "9.10.2"
+    },
+    "mocha@^10.7.3": {
+      "serialize-javascript": "7.1.5"
+    }
   }
 }
