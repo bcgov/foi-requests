@@ -1,6 +1,4 @@
- # Use the official Node.js image from the Docker Hub
-# test
-FROM node:22-alpine AS build
+FROM public.ecr.aws/docker/library/node:22-alpine AS build
 
 # Set the working directory inside the container
 WORKDIR /app
