@@ -6,6 +6,8 @@ This repo was created to be the future home of a new application for citizens to
 
 [Here is a clickable PDF prototype](https://github.com/bcgov/foi-requests/raw/master/FOI_Alpha_prototype.pdf) of how we want the new appplication to work.
 
+The [FOIMOD-5536 modernization proposal](docs/modernization-assessment.md) describes how React, Rust and B.C. API Program Services could support the existing form and applicant journeys.
+
 # bcfoi
 
 This project was generated with [Angular CLI](https://github.com/angular/angular-cli) version 18.2.1.
