@@ -1,57 +1,117 @@
-# FOIMOD-5536 – Modernization with React, Rust and API Program Services
+# FOIMOD-5536 – Evaluating Rust and React for FOI modernization
 
-We propose a React form and a Rust API with [B.C. API Program Services (APS)](https://digital.gov.bc.ca/bcgov-common-components/api-program-services/) as the API gateway. Applicants should see the same layout, follow the same links and finish requests they have already started. This draft leaves both deployable services unchanged.
+**Status:** experiment. No production change is proposed for the API, and both deployable services are unchanged.
 
-## Proposed architecture
+This work answers two separate questions:
 
-| Area | Direction | What stays the same |
+1. **Rust:** could it become the common backend language for FOI services, with good performance and a codebase the team can maintain?
+2. **React:** can it replace Angular in the public request form without changing the applicant experience?
+
+Either answer can be yes without the other.
+
+## Why now
+
+- **Several backend languages.** FOI services currently use Python, Node.js, Go and .NET. A common language would let the team share libraries, tooling and skills across services.
+- **An unsupported frontend framework.** The form uses Angular 18, which [left support in November 2025](https://endoflife.date/angular). FOI Flow and the document reviewer already use React.
+
+The frontend would remain TypeScript, so the language goal applies to backend services only.
+
+## Rust evaluation
+
+### Why start with this API
+
+The FOI Requests API is small and has a clear contract, which makes it a good place to learn the language. It is not a good performance test: it spends most of its time waiting for FOI Flow and email, so a faster language would make little difference to applicants. Performance needs a separate test on a document worker.
+
+### Go is the main alternative
+
+Compression, OCR and publication already run in Go. Rust has to offer enough over Go to justify adding another language.
+
+| | Rust | Go |
 | --- | --- | --- |
-| Frontend | Build a static React application with TypeScript, Vite and React Router. Reuse the existing assets, SCSS, layout and wording. | Screen order, notices, conditional questions, validation, keyboard navigation and progress |
-| API | Evaluate Rust with Axum and Tokio. Compare responses with the [existing client contract](../web/src/app/transom-api-client.service.ts) using synthetic fixtures. | Public origin, API paths, request and response formats, and FOI-Flow integration |
-| API gateway | Route API requests through APS to the Rust service. Use APS for rate limits and service metrics. | Anonymous and signed-in submissions, file uploads and receipt downloads |
-| Frontend hosting | Serve the compiled React files and browser navigation routes from Axum, removing the need for a separate Nginx container. | Public URLs, sign-in redirects and PayBC return paths |
+| CPU and memory efficiency | Expected to be the strongest; to be measured | Expected to be good enough for most services; to be measured |
+| Learning curve | Steeper, mainly ownership and async code | Gentler |
+| Current use in FOI services | None | Several services |
 
-## API Program Services integration
+### Stage 1: learn the language
 
-Keep the form on its existing public hostname. Route browser navigation and static asset requests to the frontend. Forward requests under `/api` through APS to the Rust API. For example, a browser returning from PayBC should load the form at its original return URL. The form then sends its payment update through APS.
+The [current prototype](../tools/rust-api/README.md) covers the public configuration response, multipart upload limits, the payment decision and static file serving. Downstream responses are hardcoded. Extend it with the work a real service does:
 
-APS publishes APIs under `api.gov.bc.ca`. Confirm the mapping from the form’s existing `/api` paths to the APS endpoint with the platform team. Test this mapping in a sandbox before any traffic change.
+- Verify a signed token and reject invalid or expired ones.
+- Call a mock FOI Flow service over HTTP, with timeouts and error responses such as 409 and 503.
+- Send email to a local test server, including retries.
+- Add structured logs, configuration and a container image.
 
-1. Check that signed-in and anonymous applicants can complete a request without additional prompts.
-2. Verify that the gateway preserves request paths, query parameters, headers, multipart uploads and PDF downloads.
-3. Test the complete payment return and retry flow. Confirm that the applicant receives one receipt for each completed payment.
+Record how long each part took, what was difficult and which libraries were used.
 
-## What the prototypes demonstrate
+### Stage 2: measure performance
 
-| Experiment | Local result |
+Build the core of `PageCountCalculator` from the document reviewer in both Rust and Go, then compare them with the current Python version. It is small, and its PDF work uses a single library. Compression is a poor candidate because much of its work happens in Ghostscript, whatever language calls it.
+
+Use the same synthetic PDFs, container limits and concurrency for all three. Include large, encrypted and damaged files, and require matching page counts before comparing speed. Report:
+
+- files processed per minute and 95th percentile time per file
+- peak memory
+- container image size and start-up time
+- development time and lines of code
+
+The PDF library can affect results as much as the language, so name the library and version used in each.
+
+### Stage 3: decide
+
+Agree on the thresholds before running the benchmark. Proposed criteria:
+
+| Criterion | Rust is a candidate if |
 | --- | --- |
-| [React landing page and collection notice](../tools/react-parity/Landing.jsx) | Six screenshot pairs matched the Angular build at three widths. The pilot hands off to Angular on Continue and preserves the draft. |
-| [Rust API and static file serving](../tools/rust-api/README.md) | Ten tests passed with a small fixture and again with the Angular build. Four synthetic submission cases matched the Node handler’s response format and payment decision. |
+| Performance | It has a meaningful advantage over Go, not only over Python. The team sets the threshold. |
+| Maintainability | At least two or three people can review and support it. |
+| Libraries | Maintained options exist for PDF, PostgreSQL, Redis Streams, S3 and token verification. |
+| Migration | There is a realistic order and cost for moving existing services. |
 
-The experiments run independently and do not connect to APS. The next step is to run a personal request and a paid general request through the gateway in a sandbox, then verify the experience from entry through receipt.
+If Rust does not meet all four, Go is the default choice for a common backend language. Until services are migrated, adopting Rust increases the number of languages the team supports.
 
-## Compatibility checks
+## React evaluation
 
-Use the [Angular routes](../web/src/app/app-routing.module.ts) and [form navigation tree](../web/src/app/services/data.json) to map the 262 distinct paths to 29 routed components. Test each branch with the same synthetic data in both clients. Include direct links, Back, refresh, conditional steps and progress indicators.
+The [React pilot](../tools/react-parity/Landing.jsx) reproduces the landing page and collection notice, one of the form's 29 routed components. That page has no form fields, so the pilot shows that the existing styles can be reused but does not test the harder parts of a migration.
+
+Before choosing React, estimate the cost of upgrading Angular to a supported version. Then build one demanding journey: a paid general request with an upload, a PayBC return and a receipt. Use the current Node API so that only the frontend changes.
+
+If React goes ahead, the [Angular routes](../web/src/app/app-routing.module.ts) and [form navigation tree](../web/src/app/services/data.json) define the scope: 262 distinct paths.
 
 | Journey | What to verify |
 | --- | --- |
-| Getting started | Collection notice, desktop and mobile layouts, zoom, keyboard focus, screen reader labels, BC Services Card sign-in and the option to continue without signing in |
-| General requests | Ministry selection, fees per public body, Indigenous governing entity exemptions, law firm questions and conditional certification |
-| Personal requests | Requests for self, a child, another person and combinations, topic selection, guardianship, consent and supporting files |
-| Review and submission | Editing answers, date ranges, contact choices, file previews and removal, visual and audio CAPTCHA, confirmation and email delivery |
-| Payment | PayBC redirect, return, cancel, retry, refresh, receipt download and one payment per completed transaction |
+| Getting started | Collection notice, mobile layout, zoom, keyboard focus, screen reader labels, BC Services Card sign-in and continuing without signing in |
+| General requests | Ministry selection, fees, Indigenous governing entity exemptions and law firm questions |
+| Personal requests | Requests for self, a child, another person and combinations, plus consent and supporting files |
+| Review and submission | Editing answers, attachments, visual and audio CAPTCHA, confirmation and email |
+| Payment | PayBC redirect, return, cancel, retry, refresh and one receipt per completed payment |
 
-## Proposed rollout
+## API Program Services integration
 
-1. **Verify the API with Angular.** Compare the existing API and the Rust API behind APS with the same synthetic fixtures. Exercise sign-in, submissions, uploads, payments, PDFs and email in a sandbox. Rehearse an API rollback with the existing client.
-2. **Port the form by journey.** Build shared components, then compare each completed journey with Angular. Include accessibility checks and review any intentional changes to the layout or behavior.
-3. **Start with new sessions.** Keep in-progress forms, attachments and pending payment returns on the version that started them. Keep both sets of frontend assets available through the transition.
-4. **Expand gradually.** Compare completion, payment reconciliation and notification delivery with the baseline. To roll back, route new starts to the previous client while existing sessions finish on their original version.
+[B.C. API Program Services (APS)](https://digital.gov.bc.ca/bcgov-common-components/api-program-services/) could provide rate limits and service metrics. It works with the current Node API, so it does not depend on either evaluation. Confirm with the APS team:
+
+- how the form's existing `/api` paths map to an APS endpoint
+- the maximum request size, since three attachments can total about 15 MiB
+- how to prevent callers from reaching the API directly and bypassing the gateway
+
+## What the prototypes show
+
+| Experiment | Local result | Not covered |
+| --- | --- | --- |
+| [Rust API and static files](../tools/rust-api/README.md) | Ten tests passed with a small fixture and again with the Angular build. Four synthetic cases matched the Node handler's payment decision and response format. | Sign-in, CAPTCHA, payments, receipts, email, FOI Flow errors and performance |
+| [React landing page](../tools/react-parity/Landing.jsx) | Six screenshot pairs matched Angular at three widths. Continue opened the first Angular screen and preserved the draft. | Form fields, validation, accessibility, uploads and payment |
+
+## If a production change is proposed later
+
+A separate proposal would need to cover:
+
+- **Sessions in progress.** Drafts, attachments and pending PayBC returns must finish on the version that started them, with a defined way to route them there.
+- **Nginx behaviour.** Any replacement must keep the security header added in FOIMOD-5533, along with caching and compression.
+- **Audio CAPTCHA.** The API generates speech in English, French, Punjabi and Mandarin using a Node library. A Rust service would need an equivalent.
+- **Rollback.** Rehearse it with synthetic requests, including a payment in progress.
 
 ## Reproduce the visual experiment
 
-The [isolated React pilot](../tools/react-parity/Landing.jsx) implements the landing page and collection notice only. The [comparison](../tools/react-parity/compare.mjs) used Chromium 156 with external requests blocked and public config stubbed. All six full-page PNG pairs matched byte for byte at 390, 768 and 1440 CSS pixels. It also checked the title, links, dismissal, reopening, first Angular screen and fresh or existing synthetic draft state. The experiment shares the current global CSS and uses the Angular builder's Sass and esbuild packages. Full browser, accessibility and workflow comparisons are part of the proposed rollout.
+The [comparison](../tools/react-parity/compare.mjs) uses Chromium with external requests blocked and public configuration stubbed. It compares full-page screenshots at 390, 768 and 1440 CSS pixels, and checks the title, links, notice behaviour and draft state.
 
 From the repository root with Node 22 and npm 10, run the following in a clean checkout.
 
