@@ -83,7 +83,11 @@
     },
     "sockjs@0.3": {
       "uuid": "11.1.1"
-    }
+    },
+    "@angular-devkit/core@18": {
+      "ajv": "8.20.0"
+    },
+    "semver@7": "7.8.6"
   },
   "devDependencies": {
     "@angular-devkit/build-angular": "^18.2.1",
