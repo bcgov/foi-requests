@@ -1,92 +1,84 @@
-import { waitForAsync, ComponentFixture, TestBed } from "@angular/core/testing";
-
-import { MinistryConfirmationComponent } from "./ministry-confirmation.component";
+import { TestBed } from "@angular/core/testing";
 import { ReactiveFormsModule } from "@angular/forms";
-import { DataService } from "src/app/services/data.service";
 import { Router } from "@angular/router";
-import { MockDataService, MockRouter } from "../../MockClasses";
+import { of } from "rxjs";
+import { DataService } from "src/app/services/data.service";
+import { TransomApiClientService } from "src/app/transom-api-client.service";
 import { UtilsComponentsModule } from "src/app/utils-components/utils-components.module";
+import { MinistryConfirmationComponent } from "./ministry-confirmation.component";
 
 describe("MinistryConfirmationComponent", () => {
-  let component: MinistryConfirmationComponent;
-  let fixture: ComponentFixture<MinistryConfirmationComponent>;
-  let dataService: any;
-
-  beforeEach(waitForAsync(() => {
-    TestBed.configureTestingModule({
+  async function render(requestType: "personal" | "general") {
+    const url = `/${requestType}/ministry-confirmation`;
+    await TestBed.configureTestingModule({
       declarations: [MinistryConfirmationComponent],
       imports: [ReactiveFormsModule, UtilsComponentsModule],
       providers: [
-        { provide: DataService, useClass: MockDataService },
-        { provide: Router, useClass: MockRouter },
+        { provide: TransomApiClientService, useValue: {} },
+        { provide: Router, useValue: { url } },
       ],
     }).compileComponents();
 
-    const initialState = {
+    // A personal request for "Other" permits a choice. Specific topics can lock the ministry.
+    const state = {
       requestData: {
-        requestType: { requestType: "personal" },
+        requestType: { requestType },
         ministry: {},
-        requestTopic: {
-          value: "correctionalFacility",
-          text: "The person's time spent in a correctional facility",
-          ministryCode: "ABC",
-        },
+        requestTopic: requestType === "personal" ? { value: "anotherTopic" } : {},
       },
     };
+    const data = TestBed.inject(DataService);
+    spyOn(data, "getCurrentState").and.returnValue(state);
+    const save = spyOn(data, "setCurrentState").and.returnValue(state);
+    // Use the real fee calculation with fresh records so selections cannot leak between tests.
+    spyOn(data, "getMinistries").and.returnValue(of([
+      { code: "AG", name: "Attorney General", publicBody: "Attorney General" },
+      { code: "ENV", name: "Environment", publicBody: "Environment" },
+    ]));
 
-    dataService = TestBed.get(DataService);
-    spyOn(dataService, "getCurrentState").and.returnValue(initialState);
-  }));
-
-  it("should select a ministry", () => {
-    fixture = TestBed.createComponent(MinistryConfirmationComponent);
-    component = fixture.componentInstance;
+    const fixture = TestBed.createComponent(MinistryConfirmationComponent);
     fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    const boxes = root.querySelectorAll<HTMLInputElement>('input[type="checkbox"]');
+    const next = root.querySelector<HTMLButtonElement>("button.btn-primary");
+    expect(boxes.length).toBe(2);
+    expect(next.disabled).toBe(true);
+    return { fixture, boxes, next, save };
+  }
 
-    expect(component).toBeTruthy();
-
-    const inputCheckBox: HTMLInputElement = fixture.nativeElement.querySelector("input");
-    const continueButon: HTMLInputElement = fixture.nativeElement.querySelector(".btn-primary");
-    spyOn(dataService, "setCurrentState").and.callThrough();
-
-    inputCheckBox.click();
+  it("should select a ministry", async () => {
+    const { fixture, boxes, next, save } = await render("personal");
+    boxes[0].click();
     fixture.detectChanges();
+    expect(boxes[0].checked).toBe(true);
+    expect(boxes[1].disabled).toBe(true);
+    expect(next.disabled).toBe(false);
+    expect(fixture.componentInstance.requiresPayment).toBe(false);
 
-    continueButon.dispatchEvent(new Event("click"));
-    fixture.detectChanges();
-
-    expect(dataService.setCurrentState).toHaveBeenCalledTimes(1);
-
-    let call = dataService.setCurrentState.calls.mostRecent();
-    expect(call.args[0].requestData.ministry.selectedMinistry.length).toEqual(1);
-    expect(call.args[0].requestData.ministry.selectedMinistry[0].code).toBeTruthy();
+    next.click();
+    expect(save).toHaveBeenCalledTimes(1);
+    const ministry = save.calls.mostRecent().args[0].requestData.ministry;
+    expect(ministry.selectedMinistry.map((m) => m.code)).toEqual(["AG"]);
+    expect(ministry.ministryPage).toBe("/personal/ministry-confirmation");
   });
 
-  it("should select multiple ministries", () => {
-    const dataService: any = TestBed.get(DataService);
-    fixture = TestBed.createComponent(MinistryConfirmationComponent);
-    component = fixture.componentInstance;
+  it("should select multiple ministries", async () => {
+    const { fixture, boxes, next, save } = await render("general");
+    boxes[0].click();
     fixture.detectChanges();
+    expect(boxes[1].disabled).toBe(false);
+    expect(fixture.componentInstance.feeAmount).toBe(10);
 
-    expect(component).toBeTruthy();
-
-    const inputCheckBox: NodeList = fixture.nativeElement.querySelectorAll("input");
-    const continueButon: HTMLInputElement = fixture.nativeElement.querySelector(".btn-primary");
-    spyOn(dataService, "setCurrentState").and.callThrough();
-
-    let input: any = inputCheckBox.item(0);
-    input.click();
-    input = inputCheckBox.item(1);
-    input.click();
+    boxes[1].click();
     fixture.detectChanges();
+    expect(next.disabled).toBe(false);
+    expect(fixture.componentInstance.requiresPayment).toBe(true);
+    expect(fixture.componentInstance.feeAmount).toBe(20);
 
-    continueButon.dispatchEvent(new Event("click"));
-    fixture.detectChanges();
-
-    expect(dataService.setCurrentState).toHaveBeenCalledTimes(1);
-
-    let call = dataService.setCurrentState.calls.mostRecent();
-    expect(call.args[0].requestData.ministry.selectedMinistry.length).toEqual(2);
-    expect(call.args[0].requestData.ministry.selectedMinistry[0].code).toBeTruthy();
+    next.click();
+    expect(save).toHaveBeenCalledTimes(1);
+    const ministry = save.calls.mostRecent().args[0].requestData.ministry;
+    expect(ministry.selectedMinistry.map((m) => m.code)).toEqual(["AG", "ENV"]);
+    expect(ministry.ministryPage).toBe("/general/ministry-confirmation");
   });
 });

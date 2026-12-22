@@ -59,8 +59,16 @@ describe("ContactInfoComponent", () => {
     expect(item).toBeTruthy();
   });
 
-  it("should contain no untested Controls", () => {
-    expect(Object.keys(component.foiForm.controls).length).toBe(4);
+  it("should register all contact fields and keep general-only fields optional for personal requests", () => {
+    const controls = component.foiForm.controls;
+    expect(Object.keys(controls).sort()).toEqual([
+      "IGE", "businessName", "firstName", "igeName", "isLawFirm", "lastName", "middleName",
+    ]);
+    for (const name of ["IGE", "igeName", "isLawFirm"]) {
+      expect(controls[name].value).toBeNull();
+      expect(controls[name].valid).toBe(true);
+      expect(fixture.nativeElement.querySelector(`[formControlName="${name}"]`)).toBeNull();
+    }
   });
 
   it("should navigate back", () => {

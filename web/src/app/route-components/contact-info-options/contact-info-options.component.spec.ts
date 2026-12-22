@@ -59,8 +59,24 @@ describe("ContactInfoOptionsComponent", () => {
     expect(item).toBeTruthy();
   });
 
-  it("should contain no untested Controls", () => {
-    expect(Object.keys(component.foiForm.controls).length).toBe(8);
+  it("should register all contact options and leave legal fields unset for personal requests", () => {
+    const contactFields = [
+      "phonePrimary", "phoneSecondary", "email", "address", "city", "postal", "province", "country",
+    ];
+    const legalFields = [
+      "representedClientName", "representedClientAka", "representedClientBirthDate",
+      "courtOrTribunal", "courtOrTribunalFileNumber", "legalProceedingType", "legalProceedingTypeOther",
+    ];
+    const controls = component.foiForm.controls;
+    expect(Object.keys(controls).sort()).toEqual(
+      [...contactFields, ...legalFields, "legalProceedingCertification"].sort()
+    );
+    for (const name of legalFields) {
+      expect(controls[name].value).toBeNull();
+      expect(controls[name].valid).toBe(true);
+    }
+    expect(controls.legalProceedingCertification.value).toBe(false);
+    expect(controls.legalProceedingCertification.valid).toBe(true);
   });
 
   it("should initialize form to use values from the session", () => {

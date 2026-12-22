@@ -91,7 +91,17 @@ describe("AppComponent", () => {
         })
         .then(() => {
           let call = router.navigate.calls.mostRecent();
+          expect(call.args[0]).toEqual(["choose-identity"]);
+          expect(router.url).toBe("/choose-identity");
+
+          mySubject.next({ direction: 1 }); // Continue without signing in.
+          fixture.detectChanges();
+          return fixture.whenStable();
+        })
+        .then(() => {
+          const call = router.navigate.calls.mostRecent();
           expect(call.args[0]).toEqual(["personal/select-about"]);
+          expect(router.url).toBe("/personal/select-about");
         })
         .then(() => {
           done();
