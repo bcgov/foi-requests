@@ -55,13 +55,47 @@
     "@angular/build@18": {
       "vite": "6.4.6",
       "@vitejs/plugin-basic-ssl": "1.2.0",
-      "rollup": "4.71.1"
+      "rollup": "4.71.1",
+      "parse5-html-rewriting-stream": "8.1.1"
     },
     "copy-webpack-plugin@12": {
       "serialize-javascript": "7.1.5"
     },
     "external-editor@3": {
       "tmp": "0.2.7"
+    },
+    "@npmcli/run-script@8": {
+      "node-gyp": "13.2.0"
+    },
+    "pacote@18": {
+      "sigstore": "5.0.3",
+      "cacache": "21.0.2"
+    },
+    "make-fetch-happen@13": {
+      "cacache": "21.0.2"
+    },
+    "@angular-devkit/build-angular@^18.2.1": {
+      "parse5-html-rewriting-stream": "8.1.1",
+      "webpack-dev-server": "5.2.7"
+    },
+    "@angular/cdk@^18.2.1": {
+      "parse5": "8.1.1"
+    },
+    "sockjs@0.3": {
+      "uuid": "11.1.1"
+    },
+    "@angular-devkit/core@18": {
+      "ajv": "8.20.0"
+    },
+    "semver@7": "7.8.6",
+    "@npmcli/package-json@5": {
+      "glob": "14.0.9"
+    },
+    "ignore-walk@6": {
+      "minimatch": "11.0.21"
+    },
+    "css-select@5": {
+      "css-what": "8.1.0"
     }
   },
   "devDependencies": {
@@ -74,7 +108,7 @@
     "@types/jasminewd2": "~2.0.3",
     "@types/node": "^8.9.5",
     "codelyzer": "^6.0.2",
-    "concurrently": "^4.1.0",
+    "concurrently": "^9.2.1",
     "http-server": "^14.1.1",
     "jasmine-core": "~2.99.1",
     "jasmine-spec-reporter": "~4.2.1",
