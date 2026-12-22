@@ -4,7 +4,7 @@
 #############################################
 
 # Stage 1: Build the Angular app
-FROM node:20 AS build
+FROM node:22 AS build
 
 WORKDIR /usr/src/app
 
