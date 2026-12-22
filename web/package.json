@@ -87,7 +87,13 @@
     "@angular-devkit/core@18": {
       "ajv": "8.20.0"
     },
-    "semver@7": "7.8.6"
+    "semver@7": "7.8.6",
+    "@npmcli/package-json@5": {
+      "glob": "14.0.9"
+    },
+    "ignore-walk@6": {
+      "minimatch": "11.0.21"
+    }
   },
   "devDependencies": {
     "@angular-devkit/build-angular": "^18.2.1",
@@ -99,7 +105,7 @@
     "@types/jasminewd2": "~2.0.3",
     "@types/node": "^8.9.5",
     "codelyzer": "^6.0.2",
-    "concurrently": "^4.1.0",
+    "concurrently": "^9.2.1",
     "http-server": "^14.1.1",
     "jasmine-core": "~2.99.1",
     "jasmine-spec-reporter": "~4.2.1",
