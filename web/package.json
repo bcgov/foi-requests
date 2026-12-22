@@ -75,10 +75,14 @@
       "cacache": "21.0.2"
     },
     "@angular-devkit/build-angular@^18.2.1": {
-      "parse5-html-rewriting-stream": "8.1.1"
+      "parse5-html-rewriting-stream": "8.1.1",
+      "webpack-dev-server": "5.2.7"
     },
     "@angular/cdk@^18.2.1": {
       "parse5": "8.1.1"
+    },
+    "sockjs@0.3": {
+      "uuid": "11.1.1"
     }
   },
   "devDependencies": {
