@@ -1,0 +1,28 @@
+[
+  {
+    "name": "general with unset exemption",
+    "request": {"requestType":{"requestType":"general"},"contactInfo":{"IGE":null}},
+    "response": {"result":"success","id":12345,"pendingPayment":true}
+  },
+  {
+    "name": "general with unchecked exemption",
+    "request": {"requestType":{"requestType":"general"},"contactInfo":{"IGE":false}},
+    "response": {"result":"success","id":12345,"pendingPayment":true}
+  },
+  {
+    "name": "personal",
+    "request": {"requestType":{"requestType":"personal"},"contactInfo":{}},
+    "response": {
+      "EmailSuccess":true,"message":"success","pendingPayment":false,
+      "ApplicantEmailSuccess":"N/A","ApplicantEmailMessage":"N/A"
+    }
+  },
+  {
+    "name": "general for an Indigenous governing entity",
+    "request": {"requestType":{"requestType":"general"},"contactInfo":{"IGE":true,"igeName":"Fixture"}},
+    "response": {
+      "EmailSuccess":true,"message":"success","pendingPayment":false,
+      "ApplicantEmailSuccess":"N/A","ApplicantEmailMessage":"N/A"
+    }
+  }
+]
