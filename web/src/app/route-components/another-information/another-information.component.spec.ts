@@ -1,16 +1,14 @@
 import { waitForAsync, ComponentFixture, TestBed } from "@angular/core/testing";
 
 import { AnotherInformationComponent } from "./another-information.component";
-import { BaseComponent } from "src/app/utils-components/base/base.component";
 import { ReactiveFormsModule } from "@angular/forms";
 import { DataService } from "src/app/services/data.service";
 import { Router } from "@angular/router";
 import { MockRouter } from "../../MockClasses";
-import { FoiValidComponent } from "src/app/utils-components/foi-valid/foi-valid.component";
-import { FoiFileinputComponent } from "src/app/utils-components/foi-fileinput/foi-fileinput.component";
 import { FoiRequest } from "src/app/models/FoiRequest";
 import { provideNgxWebstorage } from "ngx-webstorage";
 import { HttpClientTestingModule } from "@angular/common/http/testing";
+import { UtilsComponentsModule } from "src/app/utils-components/utils-components.module";
 import { FontAwesomeModule } from "@fortawesome/angular-fontawesome";
 import { OwlNativeDateTimeModule, OwlDateTimeModule } from "@danielmoncada/angular-datetime-picker";
 
@@ -20,12 +18,13 @@ describe("AnotherInformationComponent", () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      declarations: [AnotherInformationComponent, BaseComponent, FoiValidComponent, FoiFileinputComponent],
+      declarations: [AnotherInformationComponent],
       imports: [
         HttpClientTestingModule,
         ReactiveFormsModule,
         OwlDateTimeModule,
         OwlNativeDateTimeModule,
+        UtilsComponentsModule,
         FontAwesomeModule,
       ],
       providers: [DataService, { provide: Router, useClass: MockRouter }, provideNgxWebstorage()],
