@@ -59,8 +59,14 @@ describe("ContactInfoOptionsComponent", () => {
     expect(item).toBeTruthy();
   });
 
-  it("should contain no untested Controls", () => {
-    expect(Object.keys(component.foiForm.controls).length).toBe(8);
+  it("should register all contact options for personal requests", () => {
+    const contactFields = [
+      "phonePrimary", "phoneSecondary", "email", "address", "city", "postal", "province", "country",
+    ];
+    expect(Object.keys(component.foiForm.controls).sort()).toEqual(contactFields.sort());
+    for (const name of contactFields) {
+      expect(fixture.nativeElement.querySelector(`[formControlName="${name}"]`)).toBeTruthy();
+    }
   });
 
   it("should initialize form to use values from the session", () => {

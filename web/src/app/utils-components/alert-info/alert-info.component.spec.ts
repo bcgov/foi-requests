@@ -1,7 +1,7 @@
 import { waitForAsync, ComponentFixture, TestBed } from "@angular/core/testing";
 
 import { AlertInfoComponent } from "./alert-info.component";
-import { FontAwesomeModule } from "@fortawesome/angular-fontawesome";
+import { UtilsComponentsModule } from "../utils-components.module";
 
 describe("AlertInfoComponent", () => {
   let component: AlertInfoComponent;
@@ -9,8 +9,7 @@ describe("AlertInfoComponent", () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      declarations: [AlertInfoComponent],
-      imports: [FontAwesomeModule],
+      imports: [UtilsComponentsModule],
     }).compileComponents();
   }));
 

@@ -4,6 +4,7 @@ import { GettingStarted3Component } from "./getting-started3.component";
 import { BaseComponent } from "src/app/utils-components/base/base.component";
 import { ReactiveFormsModule } from "@angular/forms";
 import { DataService } from "src/app/services/data.service";
+import { KeycloakService } from "src/app/services/keycloak.service";
 import { Router } from "@angular/router";
 import { MockDataService, MockRouter } from "../../MockClasses";
 
@@ -16,6 +17,7 @@ describe("GettingStarted3Component", () => {
       declarations: [GettingStarted3Component, BaseComponent],
       imports: [ReactiveFormsModule],
       providers: [
+        { provide: KeycloakService, useValue: { isAuthenticated: () => false } },
         { provide: DataService, useClass: MockDataService },
         { provide: Router, useClass: MockRouter },
       ],

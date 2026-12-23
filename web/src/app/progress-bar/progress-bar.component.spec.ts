@@ -25,8 +25,15 @@ describe("ProgressBarComponent", () => {
   it("should show the progressbar segments", () => {
     const domElement = fixture.debugElement.nativeElement;
 
+    const labels = Array.from(domElement.querySelectorAll(".progress-label"), (label: HTMLElement) =>
+      label.textContent.trim()
+    );
+    expect(labels).toEqual(["Getting Started", "Your Request", "Contact Info", "Review & Submit", "Complete"]);
+
+    component.currentProgress = 5;
     fixture.detectChanges();
-    expect(domElement.querySelectorAll("li").length).toBe(4);
+    const states = Array.from(domElement.querySelectorAll("li > div"), (segment: HTMLElement) => segment.className);
+    expect(states).toEqual(["was-active", "was-active", "was-active", "was-active", "active"]);
 
     component.progressBarList = [{ route: "Test Segment", progress: 2 }];
     fixture.detectChanges();
@@ -52,7 +59,7 @@ describe("ProgressBarComponent", () => {
     const segments = domElement.querySelectorAll("li");
 
     // Start with no inactive segments.
-    component.currentProgress = 4;
+    component.currentProgress = 5;
     fixture.detectChanges();
 
     // Reset it back to "0"!
@@ -64,6 +71,7 @@ describe("ProgressBarComponent", () => {
     expect(segments[1].querySelector("div").className).toBe("inactive");
     expect(segments[2].querySelector("div").className).toBe("inactive");
     expect(segments[3].querySelector("div").className).toBe("inactive");
+    expect(segments[4].querySelector("div").className).toBe("inactive");
   });
 
   it("should update progressbar status on progress = 1", () => {
@@ -77,9 +85,10 @@ describe("ProgressBarComponent", () => {
     expect(segments[1].querySelector("div").className).toBe("inactive");
     expect(segments[2].querySelector("div").className).toBe("inactive");
     expect(segments[3].querySelector("div").className).toBe("inactive");
+    expect(segments[4].querySelector("div").className).toBe("inactive");
   });
 
-  it("should update progressbar status on progress = 4", () => {
+  it("should update progressbar status on progress = 2", () => {
     const domElement = fixture.debugElement.nativeElement;
     const segments = domElement.querySelectorAll("li");
 
@@ -95,6 +104,7 @@ describe("ProgressBarComponent", () => {
     expect(segments[1].querySelector("div").className).toBe("active");
     expect(segments[2].querySelector("div").className).toBe("inactive");
     expect(segments[3].querySelector("div").className).toBe("inactive");
+    expect(segments[4].querySelector("div").className).toBe("inactive");
   });
 
   it("should update progressbar status on progress = 3", () => {
@@ -108,6 +118,7 @@ describe("ProgressBarComponent", () => {
     expect(segments[1].querySelector("div").className).toBe("was-active");
     expect(segments[2].querySelector("div").className).toBe("active");
     expect(segments[3].querySelector("div").className).toBe("inactive");
+    expect(segments[4].querySelector("div").className).toBe("inactive");
   });
 
   it("should update progressbar status on progress = 4", () => {
@@ -121,5 +132,6 @@ describe("ProgressBarComponent", () => {
     expect(segments[1].querySelector("div").className).toBe("was-active");
     expect(segments[2].querySelector("div").className).toBe("was-active");
     expect(segments[3].querySelector("div").className).toBe("active");
+    expect(segments[4].querySelector("div").className).toBe("inactive");
   });
 });

@@ -1,11 +1,19 @@
 import { waitForAsync, ComponentFixture, TestBed } from "@angular/core/testing";
 
 import { SelectAboutComponent } from "./select-about.component";
-import { BaseComponent } from "src/app/utils-components/base/base.component";
+import { UtilsComponentsModule } from "src/app/utils-components/utils-components.module";
 import { ReactiveFormsModule } from "@angular/forms";
 import { DataService } from "src/app/services/data.service";
-import { Router } from "@angular/router";
-import { MockDataService, MockRouter } from "../../MockClasses";
+import { provideRouter } from "@angular/router";
+import { MockDataService } from "../../MockClasses";
+
+class SelectAboutDataService extends MockDataService {
+  getShowBanner() {
+    return null;
+  }
+
+  removeAdoptionFileAttachment = jasmine.createSpy("removeAdoptionFileAttachment");
+}
 
 describe("SelectAboutComponent", () => {
   let component: SelectAboutComponent;
@@ -14,12 +22,9 @@ describe("SelectAboutComponent", () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      declarations: [SelectAboutComponent, BaseComponent],
-      imports: [ReactiveFormsModule],
-      providers: [
-        { provide: DataService, useClass: MockDataService },
-        { provide: Router, useClass: MockRouter },
-      ],
+      declarations: [SelectAboutComponent],
+      imports: [ReactiveFormsModule, UtilsComponentsModule],
+      providers: [provideRouter([]), { provide: DataService, useClass: SelectAboutDataService }],
     }).compileComponents();
   }));
 
@@ -88,6 +93,7 @@ describe("SelectAboutComponent", () => {
     continueButon.dispatchEvent(new Event("click"));
     fixture.detectChanges();
 
+    expect(dataService.removeAdoptionFileAttachment).toHaveBeenCalledTimes(1);
     expect(dataService.setCurrentState).toHaveBeenCalledTimes(1);
 
     const call = dataService.setCurrentState.calls.mostRecent();

@@ -1,6 +1,7 @@
 import { waitForAsync, ComponentFixture, TestBed } from "@angular/core/testing";
 
 import { AlertSuccessComponent } from "./alert-success.component";
+import { UtilsComponentsModule } from "../utils-components.module";
 
 describe("AlertSuccessComponent", () => {
   let component: AlertSuccessComponent;
@@ -8,7 +9,7 @@ describe("AlertSuccessComponent", () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      declarations: [AlertSuccessComponent],
+      imports: [UtilsComponentsModule],
     }).compileComponents();
   }));
 
