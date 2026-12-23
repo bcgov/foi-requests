@@ -6,14 +6,7 @@ import { HttpClientTestingModule } from "@angular/common/http/testing";
 import { provideNgxWebstorage } from "ngx-webstorage";
 import { FoiRoute } from "../models/FoiRoute";
 import { FoiRequest } from "../models/FoiRequest";
-import { of, Observable } from "rxjs";
-
-class MockApiClient {
-  setHeader(key: string, value: string) {}
-  postFoiRequest(foiRequest: FoiRequest): Observable<any> {
-    return of(true);
-  }
-}
+import { of } from "rxjs";
 
 describe("DataService", () => {
   let service: DataService;
@@ -21,11 +14,7 @@ describe("DataService", () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [HttpClientTestingModule],
-      providers: [
-        { provide: TransomApiClientService, useClass: MockApiClient },
-        provideNgxWebstorage(),
-        //{ provide: LocalStorageService, useClass: MockLocalStorage }
-      ],
+      providers: [provideNgxWebstorage()],
     });
     service = TestBed.get(DataService);
     sessionStorage.removeItem("foi-request");
@@ -140,9 +129,10 @@ describe("DataService", () => {
   });
 
   it("should submit the request through the api client", (done) => {
-    const apiClient: TransomApiClientService = TestBed.get(TransomApiClientService);
+    const apiClient = TestBed.inject(TransomApiClientService);
+    apiClient.setHeader("Content-Type", "application/json");
     spyOn(apiClient, "setHeader").and.callThrough();
-    spyOn(apiClient, "postFoiRequest").and.callThrough();
+    spyOn(apiClient, "postFoiRequest").and.returnValue(of(true));
 
     const obs = service.submitRequest("token1", "nonce1", { requestData: { personalInfo: { foo: "bar" } } });
     expect(obs).toBeTruthy();
@@ -150,10 +140,11 @@ describe("DataService", () => {
     expect(apiClient.setHeader).toHaveBeenCalledWith("Authorization", "Bearer token1");
     expect(apiClient.setHeader).toHaveBeenCalledWith("captcha-nonce", "nonce1");
 
-    expect(apiClient.postFoiRequest).toHaveBeenCalledWith({
-      requestData: { personalInfo: { foo: "bar" } },
-      attachments: [],
-    });
+    expect(apiClient.getHeader("Content-Type")).toBeUndefined();
+    expect(apiClient.postFoiRequest).toHaveBeenCalledWith(
+      { requestData: { personalInfo: { foo: "bar" } }, attachments: [] },
+      undefined
+    );
 
     obs.subscribe((retval) => {
       expect(retval).toBeTruthy();

@@ -3,7 +3,8 @@ import { RouterTestingModule } from "@angular/router/testing";
 import { AppComponent } from "./app.component";
 import { CoreHeaderComponent } from "./core-header/core-header.component";
 import { ProgressBarComponent } from "./progress-bar/progress-bar.component";
-import { HttpClientTestingModule, HttpTestingController } from "@angular/common/http/testing";
+import { WindowRefService } from "./services/window-ref.service";
+import { HttpClientTestingModule } from "@angular/common/http/testing";
 import { LocalStorageService } from "ngx-webstorage";
 import { FoiRouterService } from "./foi-router.service";
 import { BehaviorSubject } from "rxjs";
@@ -19,6 +20,7 @@ const testRoutes = [
   { path: "getting-started2", component: LandingComponent },
   { path: "getting-started3", component: LandingComponent },
   { path: "general/fee-info", component: LandingComponent },
+  { path: "choose-identity", component: LandingComponent },
   { path: "personal/select-about", component: LandingComponent },
 ];
 
@@ -27,7 +29,10 @@ describe("AppComponent", () => {
     TestBed.configureTestingModule({
       imports: [RouterTestingModule.withRoutes(testRoutes), HttpClientTestingModule],
       declarations: [AppComponent, CoreHeaderComponent, ProgressBarComponent, LandingComponent, BaseComponent],
-      providers: [{ provide: LocalStorageService, useClass: MockLocalStorage }],
+      providers: [
+        { provide: LocalStorageService, useClass: MockLocalStorage },
+        { provide: WindowRefService, useValue: { nativeWindow: { snowplow: jasmine.createSpy("snowplow") } } },
+      ],
     }).compileComponents();
   }));
 
@@ -86,7 +91,17 @@ describe("AppComponent", () => {
         })
         .then(() => {
           let call = router.navigate.calls.mostRecent();
+          expect(call.args[0]).toEqual(["choose-identity"]);
+          expect(router.url).toBe("/choose-identity");
+
+          mySubject.next({ direction: 1 }); // Continue without signing in.
+          fixture.detectChanges();
+          return fixture.whenStable();
+        })
+        .then(() => {
+          const call = router.navigate.calls.mostRecent();
           expect(call.args[0]).toEqual(["personal/select-about"]);
+          expect(router.url).toBe("/personal/select-about");
         })
         .then(() => {
           done();
@@ -112,6 +127,7 @@ describe("AppComponent", () => {
         .then(() => {
           let call = router.navigate.calls.mostRecent();
           expect(call.args[0]).toEqual(["getting-started2"]);
+          expect(TestBed.inject(WindowRefService).nativeWindow.snowplow).toHaveBeenCalledWith("trackPageView");
 
           mySubject.next({ direction: -2 }); //go backward two steps
           fixture.detectChanges();

@@ -2,7 +2,6 @@ import { Component, OnInit, ViewChild } from "@angular/core";
 import { BaseComponent } from "src/app/utils-components/base/base.component";
 import { DataService } from "src/app/services/data.service";
 import { FoiRequest } from "src/app/models/FoiRequest";
-import { CaptchaComponent } from "src/app/utils-components/captcha/captcha.component";
 import { DomSanitizer } from "@angular/platform-browser";
 import { KeycloakService } from "../../services/keycloak.service";
 
@@ -12,7 +11,6 @@ import { KeycloakService } from "../../services/keycloak.service";
 })
 export class ReviewSubmitComponent implements OnInit {
   @ViewChild(BaseComponent, { static: true }) base: BaseComponent;
-  @ViewChild("captchaComponent", { static: true }) captchaComponent: CaptchaComponent;
 
   foiRequest: FoiRequest;
   foiRequestPretty: string;
@@ -38,7 +36,7 @@ export class ReviewSubmitComponent implements OnInit {
     this.isAuthenticated = this.keycloakService.isAuthenticated();
 
     // see if keycloak token is there.set it to authToken
-    if (this.keycloakService.isAuthenticated()) {
+    if (this.isAuthenticated) {
       this.authToken = this.keycloakService.getToken();
       this.captchaComplete = true;
       this.captchaNonce = "";
@@ -66,7 +64,7 @@ export class ReviewSubmitComponent implements OnInit {
       new Date().toISOString(),
       'Submitting request'
     );
-    if (this.isBusy) {
+    if (this.submitDisabled()) {
       console.trace('REQUEST-SUBMIT COMPONENT BLOCKED');
       return;
     }
@@ -109,9 +107,12 @@ export class ReviewSubmitComponent implements OnInit {
         }
         
         this.isBusy = false;
+        if (!this.isAuthenticated) {
+          // Clearing the guest token recreates the CAPTCHA and loads a new challenge.
+          this.authToken = "";
+          this.captchaComplete = false;
+        }
         alert("Temporarily unable to submit your request. Please try again in a few minutes.");
-        this.captchaComponent.forceRefresh();
-        this.captchaComplete = false;
       }
     );
   }
